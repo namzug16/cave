@@ -204,6 +204,9 @@ enum CaveSocketServer {
                     usleep(10_000)  // don't spin if accepting keeps failing, e.g. out of file descriptors
                     continue
                 }
+                // Connections are served one at a time, so one that never sends its request must not block the rest.
+                var timeout = timeval(tv_sec: 10, tv_usec: 0)
+                setsockopt(connection, SOL_SOCKET, SO_RCVTIMEO, &timeout, socklen_t(MemoryLayout<timeval>.size))
                 serve(connection)
             }
         }
