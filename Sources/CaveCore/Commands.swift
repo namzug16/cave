@@ -142,7 +142,7 @@ extension Workspace {
 
     func status() throws -> [String: Any] {
         guard let state = loadState() else {
-            return ["host_running": false, "next": nextCommand(hasBuild: false, needsFullBuild: false, changed: [], fixture: nil)]
+            return ["host_running": false, "next": nextCommand(hasBuild: false, needsFullBuild: false, changed: [], fixtures: nil)]
         }
         let running = hostIsRunning()
         let changed = try sourcesChanged(since: state.hostCodeDate, state)
@@ -153,9 +153,10 @@ extension Workspace {
             "host_running": running,
             "built_at": ISO8601DateFormatter().string(from: state.buildStartedAt),
             "changed_since_reload": changed,
-            "next": nextCommand(hasBuild: true, needsFullBuild: needsFullBuild, changed: changed, fixture: fixtures?.first),
+            "next": nextCommand(hasBuild: true, needsFullBuild: needsFullBuild, changed: changed, fixtures: fixtures),
         ]
         if let fixtures { report["fixtures"] = fixtures }
+        if fixtures?.isEmpty == true { report["hint"] = "no fixtures registered: add a registry.add line to \(fixturesFile), then cave reload" }
         if let pid = state.hostPid, running { report["host_pid"] = Int(pid) }
         return report
     }
@@ -186,10 +187,12 @@ public func appTargetBuildSettings(_ targets: [[String: Any]], scheme: String) t
 }
 
 /// The one command an agent should run next, given what `cave status` found.
-/// Without a fixture name (the host isn't running to list them) it suggests a command that needs none.
-public func nextCommand(hasBuild: Bool, needsFullBuild: Bool, changed: [String], fixture: String?) -> String {
+/// `fixtures` is nil when no host runs to list them; then it suggests a command that needs no name.
+public func nextCommand(hasBuild: Bool, needsFullBuild: Bool, changed: [String], fixtures: [String]?) -> String {
     if !hasBuild { return "cave up --json" }
-    guard let fixture else { return needsFullBuild ? "cave reload --full --json" : "cave list --json" }
+    guard let fixtures else { return needsFullBuild ? "cave reload --full --json" : "cave list --json" }
+    // The guide explains how to register one; suggesting cave list again would loop.
+    guard let fixture = fixtures.first else { return needsFullBuild ? "cave reload --full --json" : "cave guide" }
     if needsFullBuild { return "cave reload --full --render \(fixture) --json" }
     if !changed.isEmpty { return "cave reload --render \(fixture) --json" }
     return "cave render \(fixture) --json"
