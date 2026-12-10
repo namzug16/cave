@@ -38,7 +38,7 @@ public let usage = """
     every command takes --json for machine-readable output
     """
 
-/// `--json` is accepted anywhere and left to the caller, which needs it even when parsing fails.
+/// Takes the arguments without `--json`: the caller strips it, since it needs it even when parsing fails.
 public func parseCommand(_ arguments: [String]) throws -> Command {
     guard let name = arguments.first else { throw CaveError("no command given", hint: usage) }
     var fixture: String?
@@ -52,7 +52,6 @@ public func parseCommand(_ arguments: [String]) throws -> Command {
     }
     while let argument = rest.next() {
         switch argument {
-        case "--json": continue
         case "--full": full = true
         case "--size": sizes.append(try parseSize(try value(for: "--size")))
         case "--appearance": appearances += try parseAppearances(try value(for: "--appearance"))

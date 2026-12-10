@@ -3,7 +3,7 @@ import Testing
 @testable import CaveCore
 
 @Test func parsesRenderWithSizesAndAppearances() throws {
-    let command = try parseCommand(["render", "library.populated", "--size", "900x600", "--size", "1280x800", "--appearance", "light,dark", "--json"])
+    let command = try parseCommand(["render", "library.populated", "--size", "900x600", "--size", "1280x800", "--appearance", "light,dark"])
     #expect(command == .render(RenderOptions(fixture: "library.populated", sizes: [[900, 600], [1280, 800]], appearances: ["light", "dark"])))
 }
 
@@ -83,7 +83,7 @@ import Testing
 }
 
 @Test func parsesAgentCommands() throws {
-    #expect(try parseCommand(["status", "--json"]) == .status)
+    #expect(try parseCommand(["status"]) == .status)
     #expect(try parseCommand(["list"]) == .list)
     #expect(try parseCommand(["guide"]) == .guide)
     #expect(try parseCommand(["clean"]) == .clean)
