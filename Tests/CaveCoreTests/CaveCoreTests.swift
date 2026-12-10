@@ -52,6 +52,31 @@ import Testing
     #expect(unreachedFiles(edited: edited, fixturesSource: fixtures) == ["/Helpers.swift", "/Settings.swift"])
 }
 
+@Test func ignoresNamesInCommentsAndStrings() {
+    let fixtures = """
+        // registry.add("settings") { SettingsView() }
+        /* BookDetail */
+        registry.add("x") { LibraryView(title: "Card") }
+        """
+    let edited = [
+        "/Settings.swift": "struct SettingsView: View {}",
+        "/BookDetail.swift": "struct BookDetail: View {}",
+        "/Card.swift": "let sample = \"\"\"\nstruct Sample {}\n\"\"\"\nstruct Card: View {}",
+    ]
+    #expect(unreachedFiles(edited: edited, fixturesSource: fixtures) == ["/BookDetail.swift", "/Card.swift", "/Settings.swift"])
+    #expect(declaredTypes(in: "let s = \"\"\"\nstruct InString {}\n\"\"\"\n// struct InComment {}\nstruct Real {}") == ["Real"])
+}
+
+@Test func reachesExtensionsOfPatchedTypes() {
+    let fixtures = #"registry.add("x") { LibraryView() }"#
+    let edited = [
+        "/LibraryView.swift": "struct LibraryView: View {}",
+        "/LibraryView+Header.swift": "extension LibraryView { var header: some View { EmptyView() } }",
+        "/Book+Format.swift": "extension Book { var title: String { \"\" } }",
+    ]
+    #expect(unreachedFiles(edited: edited, fixturesSource: fixtures) == ["/Book+Format.swift"])
+}
+
 @Test func namesUpcomingFeatures() {
     let settings = ["SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY": "YES", "SWIFT_UPCOMING_FEATURE_EXISTENTIAL_ANY": "NO"]
     #expect(upcomingFeatures(settings) == ["MemberImportVisibility"])
