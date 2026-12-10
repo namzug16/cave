@@ -109,7 +109,8 @@ extension Workspace {
         state.patchCount = loadState()?.patchCount ?? 0
         try save(state)
         let pid = try launchHost(hostExecutable)
-        try warmModuleCacheIfMissing(state)
+        // Only a speed-up: the host already runs, so a failure here must not fail cave up.
+        try? warmModuleCacheIfMissing(state)
         return ["host_pid": Int(pid), "timings": ["build_ms": buildMilliseconds, "settings_wait_ms": settingsMilliseconds,
                                                   "launch_ms": milliseconds(since: launchStarted)]]
     }
