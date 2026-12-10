@@ -186,9 +186,10 @@ public func appTargetBuildSettings(_ targets: [[String: Any]], scheme: String) t
 }
 
 /// The one command an agent should run next, given what `cave status` found.
+/// Without a fixture name (the host isn't running to list them) it suggests a command that needs none.
 public func nextCommand(hasBuild: Bool, needsFullBuild: Bool, changed: [String], fixture: String?) -> String {
-    let fixture = fixture ?? "<fixture>"
     if !hasBuild { return "cave up --json" }
+    guard let fixture else { return needsFullBuild ? "cave reload --full --json" : "cave list --json" }
     if needsFullBuild { return "cave reload --full --render \(fixture) --json" }
     if !changed.isEmpty { return "cave reload --render \(fixture) --json" }
     return "cave render \(fixture) --json"

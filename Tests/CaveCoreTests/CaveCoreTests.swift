@@ -68,7 +68,9 @@ import Testing
     #expect(nextCommand(hasBuild: false, needsFullBuild: false, changed: [], fixture: nil) == "cave up --json")
     #expect(nextCommand(hasBuild: true, needsFullBuild: true, changed: ["/CaveKit.swift"], fixture: "a") == "cave reload --full --render a --json")
     #expect(nextCommand(hasBuild: true, needsFullBuild: false, changed: ["/View.swift"], fixture: "a") == "cave reload --render a --json")
-    #expect(nextCommand(hasBuild: true, needsFullBuild: false, changed: [], fixture: nil) == "cave render <fixture> --json")
+    #expect(nextCommand(hasBuild: true, needsFullBuild: false, changed: [], fixture: "a") == "cave render a --json")
+    #expect(nextCommand(hasBuild: true, needsFullBuild: false, changed: ["/View.swift"], fixture: nil) == "cave list --json")
+    #expect(nextCommand(hasBuild: true, needsFullBuild: true, changed: [], fixture: nil) == "cave reload --full --json")
 }
 
 @Test func picksTheAppTargetsBuildSettings() throws {
