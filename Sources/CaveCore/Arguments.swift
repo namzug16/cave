@@ -16,7 +16,7 @@ public enum Command: Equatable, Sendable {
 }
 
 /// The release workflow checks that the pushed tag matches this.
-public let caveVersion = "0.1.0"
+public let caveVersion = "0.2.0"
 
 public let usage = """
     usage:
