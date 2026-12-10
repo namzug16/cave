@@ -93,7 +93,9 @@ extension Workspace {
         unlink(socketPath)
         var environment = ProcessInfo.processInfo.environment
         // The host runs unsandboxed: keep its preferences and files out of the user's real home.
+        // CFFIXED_USER_HOME covers Foundation; HOME covers code and tools that read the variable.
         environment["CFFIXED_USER_HOME"] = hostHome.path
+        environment["HOME"] = hostHome.path
         let pid = try spawnDetached(executable, arguments: ["--cave-socket", socketPath], environment: environment, log: hostLog)
         let deadline = Date().addingTimeInterval(30)
         while Date() < deadline {
