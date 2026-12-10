@@ -107,14 +107,25 @@ struct Workspace {
         let directories = Set(sources.map { ($0 as NSString).deletingLastPathComponent })
         let topDirectories = directories.filter { directory in !directories.contains { directory.hasPrefix($0 + "/") } }
         let added = topDirectories.sorted().flatMap { directory in
-            let enumerator = FileManager.default.enumerator(atPath: directory)
-            return (enumerator?.allObjects as? [String] ?? [])
-                .filter { $0.hasSuffix(".swift") && !$0.split(separator: "/").contains { $0.hasPrefix(".") } }
-                .map { "\(directory)/\($0)" }
+            swiftFiles(under: directory)
                 .filter { !listed.contains($0) && (modificationDate($0) ?? .distantPast) > state.buildStartedAt }
                 .sorted()
         }
         return removed + added
+    }
+
+    /// Never opens hidden folders such as .git or .cave, which can hold tens of thousands of files.
+    private func swiftFiles(under directory: String) -> [String] {
+        guard let enumerator = FileManager.default.enumerator(atPath: directory) else { return [] }
+        var files: [String] = []
+        while let relativePath = enumerator.nextObject() as? String {
+            if (relativePath as NSString).lastPathComponent.hasPrefix(".") {
+                enumerator.skipDescendants()
+            } else if relativePath.hasSuffix(".swift") {
+                files.append("\(directory)/\(relativePath)")
+            }
+        }
+        return files
     }
 
     func sourcesChanged(since date: Date, _ state: State) throws -> [String] {
