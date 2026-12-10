@@ -6,26 +6,44 @@ struct Patch {
     var staleFiles: [[String: String]]
 }
 
+/// The source without comments and string literals, so names in them don't count as code.
+func codeOnly(_ source: String) -> String {
+    source.replacing(#/"""(?s:.*?)"""|"(?:\\.|[^"\\\n])*"|\/\/[^\n]*|\/\*(?s:.*?)\*\//#, with: " ")
+}
+
 /// Type names a Swift file declares, nested ones included.
 public func declaredTypes(in source: String) -> Set<String> {
     let pattern = #/(?m)^\s*(?:(?:@\w+(?:\([^)]*\))?|public|internal|private|fileprivate|package|final|open|indirect|nonisolated)\s+)*(?:struct|class|enum|actor|protocol)\s+(\w+)/#
-    return Set(source.matches(of: pattern).map { String($0.output.1) })
+    return Set(codeOnly(source).matches(of: pattern).map { String($0.output.1) })
+}
+
+func extendedTypes(in source: String) -> Set<String> {
+    Set(codeOnly(source).matches(of: #/(?m)^\s*(?:(?:@\w+|public|internal|private|fileprivate|package|nonisolated)\s+)*extension\s+(\w+)/#).map { String($0.output.1) })
+}
+
+func identifiers(in source: String) -> Set<String> {
+    Set(codeOnly(source).matches(of: #/\b[A-Za-z_]\w*\b/#).map { String($0.output) })
 }
 
 /// A patch's copy of a type only takes effect where the patch itself constructs it, so an edited
-/// view renders anew only if the fixtures, or another patched file that is reached, name it.
-/// Returns the edited files none of whose types are reached that way.
+/// view renders anew only if the fixtures, or another patched file that is reached, name it. An
+/// extension takes effect when it extends a type a reached patched file declares.
+/// Returns the edited files reached neither way.
 /// shortcut: one name-matching pass instead of a declaration graph; upgrade when edits to deeply nested views get common.
 public func unreachedFiles(edited: [String: String], fixturesSource: String) -> [String] {
-    func identifiers(in source: String) -> Set<String> { Set(source.matches(of: #/\b[A-Za-z_]\w*\b/#).map { String($0.output) }) }
+    let declared = edited.mapValues(declaredTypes(in:))
+    let extended = edited.mapValues(extendedTypes(in:))
     var reachedNames = identifiers(in: fixturesSource)
+    var reachedPatchedTypes = Set<String>()
     var unreached = Set(edited.keys)
     var progress = true
     while progress {
         progress = false
-        for file in unreached.sorted() where !declaredTypes(in: edited[file]!).isDisjoint(with: reachedNames) {
+        for file in unreached.sorted()
+        where !declared[file]!.isDisjoint(with: reachedNames) || !extended[file]!.isDisjoint(with: reachedPatchedTypes) {
             unreached.remove(file)
             reachedNames.formUnion(identifiers(in: edited[file]!))
+            reachedPatchedTypes.formUnion(declared[file]!)
             progress = true
         }
     }
