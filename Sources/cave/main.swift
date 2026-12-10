@@ -4,8 +4,9 @@ import Foundation
 // A host that dies mid-request must surface as an error, not kill cave before it prints JSON.
 signal(SIGPIPE, SIG_IGN)
 
-let arguments = Array(CommandLine.arguments.dropFirst())
-let json = arguments.contains("--json")
+// `--json` is accepted anywhere, before the command too.
+let json = CommandLine.arguments.contains("--json")
+let arguments = CommandLine.arguments.dropFirst().filter { $0 != "--json" }
 
 func emit(_ report: [String: Any]) {
     let data = (try? JSONSerialization.data(withJSONObject: report, options: [.sortedKeys, .withoutEscapingSlashes])) ?? Data()
@@ -18,7 +19,7 @@ if arguments.isEmpty || arguments == ["--help"] || arguments == ["-h"] {
 }
 
 if arguments == ["version"] || arguments == ["--version"] {
-    print(caveVersion)
+    if json { emit(["ok": true, "version": caveVersion]) } else { print(caveVersion) }
     exit(0)
 }
 
