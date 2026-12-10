@@ -146,6 +146,19 @@ extension Workspace {
         return arguments
     }
 
+    /// Patches use their own module cache, which takes several seconds to fill. When it's missing,
+    /// this fills it in the background with a patch that only imports the app, so the first
+    /// reload doesn't pay for it.
+    func warmModuleCacheIfMissing(_ state: State) throws {
+        guard !FileManager.default.fileExists(atPath: moduleCache.path) else { return }
+        let directory = dotCave.appendingPathComponent("warmup")
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        let source = directory.appendingPathComponent("warmup.swift").path
+        try "@testable import \(try state.setting("PRODUCT_MODULE_NAME"))\nimport SwiftUI\n".write(toFile: source, atomically: true, encoding: .utf8)
+        let arguments = try swiftcArguments(state, module: "CaveWarmup", output: directory.appendingPathComponent("warmup.dylib").path)
+        _ = try start(arguments + [source], outputFile: directory.appendingPathComponent("warmup.log"))
+    }
+
     private func removeOldPatches(keeping count: Int) {
         let directories = (try? FileManager.default.contentsOfDirectory(at: patches, includingPropertiesForKeys: [.contentModificationDateKey])) ?? []
         let sorted = directories.sorted { (modificationDate($0.path) ?? .distantPast) > (modificationDate($1.path) ?? .distantPast) }

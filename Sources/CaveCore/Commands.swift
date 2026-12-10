@@ -111,6 +111,7 @@ extension Workspace {
         let pid = try launchHost(hostExecutable)
         state.hostPid = pid
         try save(state)
+        try warmModuleCacheIfMissing(state)
         return ["host_pid": Int(pid), "timings": ["build_ms": buildMilliseconds, "settings_wait_ms": settingsMilliseconds,
                                                   "launch_ms": milliseconds(since: launchStarted)]]
     }
