@@ -105,6 +105,9 @@ import Testing
     let tests: [String: Any] = ["target": "AppTests", "buildSettings": ["TARGET_NAME": "AppTests", "WRAPPER_EXTENSION": "xctest"]]
     #expect(try appTargetBuildSettings([widget, app, tests], scheme: "App Debug")["TARGET_NAME"] == "App")
     #expect(throws: CaveError.self) { try appTargetBuildSettings([widget, tests], scheme: "App") }
+    let helper: [String: Any] = ["target": "Helper", "buildSettings": ["TARGET_NAME": "Helper", "WRAPPER_EXTENSION": "app"]]
+    #expect(try appTargetBuildSettings([helper, app], scheme: "App")["TARGET_NAME"] == "App")
+    #expect(throws: CaveError.self) { try appTargetBuildSettings([helper, app], scheme: "App Debug") }
 }
 
 @Test func findsSwiftFilesAddedOrRemovedSinceTheBuild() throws {
