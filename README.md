@@ -67,14 +67,15 @@ Then add `cave.json` at the repository root (paths relative to it), and add `.ca
 
 | Command | What it does |
 |---|---|
-| `cave status` | Whether the host runs, the files it doesn't have yet, the fixtures, and `next`: the exact command to run now. Read-only. |
+| `cave status` | Whether the host runs, the files it doesn't have yet, the fixtures (when the host runs), and `next`: the exact command to run now. Read-only. |
 | `cave list` | The fixtures you can render. |
 | `cave guide` | The agent workflow: the loop, how to read each JSON field, and how to set cave up in a new app. |
 | `cave up` | `xcodebuild` the scheme in Debug, then replace the running host with the new build. A failed build leaves the old host running. |
-| `cave render <fixture>` | Render a fixture at every `--size WxH` (points, repeatable, default 1024x768) crossed with `--appearance light,dark` (default light), at @2x. |
-| `cave reload [--render <fixture> …]` | Patch the Swift files edited since the last build into the host, then render. `--full` runs `cave up` instead. |
+| `cave render <fixture>` | Render a fixture at every `--size WxH` (points, repeatable, default 1024x768) crossed with `--appearance light,dark` (default light), at the display's pixel scale (reported as `scale`). |
+| `cave reload [--render <fixture> …]` | Patch the Swift files edited since the last build into the host, then render if `--render` is given. `--full` runs `cave up` instead. |
 | `cave down` | Stop the host. |
 | `cave clean` | Delete rendered PNGs in `.cave/renders`. The build folder and compiler cache, which take most of `.cave`, stay so the next build is fast; delete `.cave` after `cave down` to remove everything. |
+| `cave version` | Print the cave version. |
 
 PNGs go to `.cave/renders/<fixture>/<W>x<H>-<appearance>.png`. With `--json` every command prints one JSON object:
 
@@ -97,8 +98,8 @@ Failures exit 1 with `{"ok": false, "errors": [{"file", "line", "column", "messa
 
 ## Limits
 
-- **An edited view renders anew only where the patch constructs it.** If you edit a child view that only an unedited parent embeds, the render still shows the built child. `cave reload` lists such files in `stale_files`. Touch the parent too, or run `cave reload --full`. Detection matches type names: one pass, no declaration graph.
-- **Some changes can't be patched,** such as stored properties added to a type that other, unedited code uses. These fail to compile or misbehave, so use `--full`. Editing `CaveKit.swift` always needs `--full`.
+- **An edited view renders anew only where the patch constructs it.** If you edit a child view that only an unedited parent embeds, the render still shows the built child. `cave reload` lists such files in `stale_files`. Touch the parent too, or run `cave reload --full`. Detection matches names outside comments and strings, with no declaration graph.
+- **Some changes can't be patched,** such as stored properties added to a type that other, unedited code uses. These fail to compile or misbehave, so use `--full`. Adding or deleting a Swift file, or editing `CaveKit.swift`, always needs `--full`.
 - **Content only:** no titlebar, toolbar or window chrome.
 - **Glass looks like it does in a background window.** Plain glass renders, sampling what's behind it, but tinted glass (`.glassEffect(.regular.tint(…))`) comes out gray instead of tinted. SwiftUI takes glass's active look from the app being frontmost, and the host never activates so it doesn't take focus.
 - **Capture relies on `CGWindowListCreateImage`,** which the macOS SDK marks obsolete; it is looked up at run time. If macOS removes it, ScreenCaptureKit is the replacement, and that needs the Screen Recording permission.

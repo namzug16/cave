@@ -32,7 +32,8 @@ public var agentGuide: String {
         func caveFixtures(_ registry: CaveRegistry) {
             registry.add("library.empty") { LibraryView(books: [], selection: nil) }
         }
-      To check a new screen or state, add a registry.add line there, then cave reload.
+      To check a new screen or state, add a registry.add line there, then cave reload
+      (cave reload --full if you added a Swift file).
 
     READING RESULTS
       ok: false             errors[] (file/line/column for compile errors) plus a hint: follow it.
@@ -42,7 +43,7 @@ public var agentGuide: String {
       host_log_tail         the host crashed (fatalError, failed precondition in a view). Fix the
                             code and reload; the host restarts on its own.
       A patch that fails to compile while the code builds in Xcode (e.g. new stored properties)
-      needs cave reload --full. So does any edit to CaveKit.swift.
+      needs cave reload --full. So does adding or deleting a Swift file, and any edit to CaveKit.swift.
 
     SETTING UP A NEW APP
       1. Add CaveKit.swift to the macOS app target unchanged. \(installedKit)
