@@ -120,6 +120,9 @@ import Testing
     let kept = try file("Kept.swift", modified: buildStartedAt - 60)
     _ = try file("ExcludedOnPurpose.swift", modified: buildStartedAt - 60)
     let added = try file("Added.swift", modified: buildStartedAt + 60)
+    try FileManager.default.createDirectory(at: directory.appendingPathComponent("NewFolder/.hidden"), withIntermediateDirectories: true)
+    let addedInNewFolder = try file("NewFolder/Sheet.swift", modified: buildStartedAt + 60)
+    _ = try file("NewFolder/.hidden/Ignored.swift", modified: buildStartedAt + 60)
     let removed = directory.appendingPathComponent("Removed.swift").path
     let list = directory.appendingPathComponent("files.list").path
     try [kept, removed].joined(separator: "\n").write(toFile: list, atomically: true, encoding: .utf8)
@@ -127,7 +130,7 @@ import Testing
                       buildSettings: ["NATIVE_ARCH_ACTUAL": "arm64", "SWIFT_RESPONSE_FILE_PATH_normal_arm64": list],
                       hostExecutable: "")
     let workspace = Workspace(root: directory, config: Config(project: "", scheme: "", fixtures: ""))
-    #expect(try workspace.sourcesAddedOrRemoved(state) == [removed, added])
+    #expect(try workspace.sourcesAddedOrRemoved(state) == [removed, added, addedInNewFolder])
 }
 
 @Test func mapsPatchErrorsBackToTheUsersFiles() {

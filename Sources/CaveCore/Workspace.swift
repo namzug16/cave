@@ -97,19 +97,22 @@ struct Workspace {
         return list.split(separator: "\n").map(String.init)
     }
 
-    /// Swift files deleted since the last build, or added next to its sources since then: a patch
-    /// can't add or remove files, so these need a full build. Older unlisted files are left out of
-    /// the target on purpose.
+    /// Swift files deleted since the last build, or added since then under the folders holding its
+    /// sources, new subfolders included: a patch can't add or remove files, so these need a full
+    /// build. Older unlisted files are left out of the target on purpose.
     func sourcesAddedOrRemoved(_ state: State) throws -> [String] {
         let sources = try appSources(state)
         let listed = Set(sources)
         let removed = sources.filter { !FileManager.default.fileExists(atPath: $0) }
         let directories = Set(sources.map { ($0 as NSString).deletingLastPathComponent })
-        let added = directories.sorted().flatMap { directory in
-            ((try? FileManager.default.contentsOfDirectory(atPath: directory)) ?? [])
-                .filter { $0.hasSuffix(".swift") }
+        let topDirectories = directories.filter { directory in !directories.contains { directory.hasPrefix($0 + "/") } }
+        let added = topDirectories.sorted().flatMap { directory in
+            let enumerator = FileManager.default.enumerator(atPath: directory)
+            return (enumerator?.allObjects as? [String] ?? [])
+                .filter { $0.hasSuffix(".swift") && !$0.split(separator: "/").contains { $0.hasPrefix(".") } }
                 .map { "\(directory)/\($0)" }
                 .filter { !listed.contains($0) && (modificationDate($0) ?? .distantPast) > state.buildStartedAt }
+                .sorted()
         }
         return removed + added
     }
