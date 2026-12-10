@@ -90,12 +90,13 @@ import Testing
 }
 
 @Test func suggestsTheNextCommand() {
-    #expect(nextCommand(hasBuild: false, needsFullBuild: false, changed: [], fixture: nil) == "cave up --json")
-    #expect(nextCommand(hasBuild: true, needsFullBuild: true, changed: ["/CaveKit.swift"], fixture: "a") == "cave reload --full --render a --json")
-    #expect(nextCommand(hasBuild: true, needsFullBuild: false, changed: ["/View.swift"], fixture: "a") == "cave reload --render a --json")
-    #expect(nextCommand(hasBuild: true, needsFullBuild: false, changed: [], fixture: "a") == "cave render a --json")
-    #expect(nextCommand(hasBuild: true, needsFullBuild: false, changed: ["/View.swift"], fixture: nil) == "cave list --json")
-    #expect(nextCommand(hasBuild: true, needsFullBuild: true, changed: [], fixture: nil) == "cave reload --full --json")
+    #expect(nextCommand(hasBuild: false, needsFullBuild: false, changed: [], fixtures: nil) == "cave up --json")
+    #expect(nextCommand(hasBuild: true, needsFullBuild: true, changed: ["/CaveKit.swift"], fixtures: ["a", "b"]) == "cave reload --full --render a --json")
+    #expect(nextCommand(hasBuild: true, needsFullBuild: false, changed: ["/View.swift"], fixtures: ["a"]) == "cave reload --render a --json")
+    #expect(nextCommand(hasBuild: true, needsFullBuild: false, changed: [], fixtures: ["a"]) == "cave render a --json")
+    #expect(nextCommand(hasBuild: true, needsFullBuild: false, changed: ["/View.swift"], fixtures: nil) == "cave list --json")
+    #expect(nextCommand(hasBuild: true, needsFullBuild: true, changed: [], fixtures: nil) == "cave reload --full --json")
+    #expect(nextCommand(hasBuild: true, needsFullBuild: false, changed: [], fixtures: []) == "cave guide")
 }
 
 @Test func picksTheAppTargetsBuildSettings() throws {
