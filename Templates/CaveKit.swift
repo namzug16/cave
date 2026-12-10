@@ -22,6 +22,8 @@ import SwiftUI
         let arguments = CommandLine.arguments
         guard let flagIndex = arguments.firstIndex(of: "--cave-socket"), flagIndex + 1 < arguments.count else { return }
         let socketPath = arguments[flagIndex + 1]
+        // A client that hangs up before the answer (Ctrl-C, a timeout) must not kill the host.
+        signal(SIGPIPE, SIG_IGN)
         registerFixtures(registry)
         let app = NSApplication.shared
         app.setActivationPolicy(.prohibited)

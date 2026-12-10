@@ -1,6 +1,9 @@
 import CaveCore
 import Foundation
 
+// A host that dies mid-request must surface as an error, not kill cave before it prints JSON.
+signal(SIGPIPE, SIG_IGN)
+
 let arguments = Array(CommandLine.arguments.dropFirst())
 let json = arguments.contains("--json")
 
