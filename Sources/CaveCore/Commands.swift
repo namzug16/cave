@@ -179,11 +179,14 @@ extension Workspace {
 /// the host is the app.
 public func appTargetBuildSettings(_ targets: [[String: Any]], scheme: String) throws -> [String: String] {
     let apps = targets.compactMap { $0["buildSettings"] as? [String: String] }.filter { $0["WRAPPER_EXTENSION"] == "app" }
-    guard let app = apps.first(where: { $0["TARGET_NAME"] == scheme }) ?? apps.first else {
-        throw CaveError("scheme \(scheme) builds no .app target",
-                        hint: #"point "scheme" in cave.json at the macOS app's scheme"#)
+    if let named = apps.first(where: { $0["TARGET_NAME"] == scheme }) { return named }
+    guard apps.count == 1 else {
+        let names = apps.compactMap { $0["TARGET_NAME"] }
+        throw CaveError(apps.isEmpty ? "scheme \(scheme) builds no .app target"
+                                     : "scheme \(scheme) builds several .app targets: \(names.joined(separator: ", "))",
+                        hint: #"point "scheme" in cave.json at a scheme named like the macOS app's target"#)
     }
-    return app
+    return apps[0]
 }
 
 /// The one command an agent should run next, given what `cave status` found.
