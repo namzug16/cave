@@ -15,7 +15,17 @@ Agents should start with `cave status --json`. Its `next` field names the comman
 
 ## Install
 
-cave runs on Apple silicon Macs with macOS 15 or later and Xcode. Install the CLI:
+cave runs on Apple silicon Macs with macOS 15 or later and Xcode.
+
+### With your agent
+
+Give your coding agent this repo. It installs the CLI, runs `cave guide` and follows it to set cave up in your app, then renders a screen to check its work.
+
+> Install cave (github.com/namzug16/cave) and set it up in this app. Follow `cave guide`, then render one screen with `cave render` and show me the PNG.
+
+### By hand
+
+Install the CLI:
 
 ```sh
 brew install namzug16/tap/cave
