@@ -71,6 +71,14 @@ import Testing
     #expect(nextCommand(hasBuild: true, needsFullBuild: false, changed: [], fixture: nil) == "cave render <fixture> --json")
 }
 
+@Test func picksTheAppTargetsBuildSettings() throws {
+    let widget: [String: Any] = ["target": "Widget", "buildSettings": ["TARGET_NAME": "Widget", "WRAPPER_EXTENSION": "appex"]]
+    let app: [String: Any] = ["target": "App", "buildSettings": ["TARGET_NAME": "App", "WRAPPER_EXTENSION": "app"]]
+    let tests: [String: Any] = ["target": "AppTests", "buildSettings": ["TARGET_NAME": "AppTests", "WRAPPER_EXTENSION": "xctest"]]
+    #expect(try appTargetBuildSettings([widget, app, tests], scheme: "App Debug")["TARGET_NAME"] == "App")
+    #expect(throws: CaveError.self) { try appTargetBuildSettings([widget, tests], scheme: "App") }
+}
+
 @Test func findsSwiftFilesAddedOrRemovedSinceTheBuild() throws {
     let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
     try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)

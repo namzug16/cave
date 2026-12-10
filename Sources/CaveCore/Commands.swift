@@ -81,11 +81,11 @@ extension Workspace {
         settingsProcess.waitUntilExit()
         guard settingsProcess.terminationStatus == 0,
               let settingsData = try? Data(contentsOf: settingsFile),
-              let targets = try? JSONSerialization.jsonObject(with: settingsData) as? [[String: Any]],
-              let buildSettings = targets.first?["buildSettings"] as? [String: String] else {
+              let targets = try? JSONSerialization.jsonObject(with: settingsData) as? [[String: Any]] else {
             throw CaveError("cannot read build settings (xcodebuild -showBuildSettings exited \(settingsProcess.terminationStatus))",
                             hint: "run xcodebuild -showBuildSettings -json -scheme \(config.scheme) by hand to see why")
         }
+        let buildSettings = try appTargetBuildSettings(targets, scheme: config.scheme)
         let settingsMilliseconds = milliseconds(since: buildStartedAt) - buildMilliseconds
 
         let launchStarted = Date()
@@ -172,6 +172,17 @@ extension Workspace {
         }
         return report
     }
+}
+
+/// `xcodebuild -showBuildSettings` lists every target the scheme builds (extensions, test bundles);
+/// the host is the app.
+public func appTargetBuildSettings(_ targets: [[String: Any]], scheme: String) throws -> [String: String] {
+    let apps = targets.compactMap { $0["buildSettings"] as? [String: String] }.filter { $0["WRAPPER_EXTENSION"] == "app" }
+    guard let app = apps.first(where: { $0["TARGET_NAME"] == scheme }) ?? apps.first else {
+        throw CaveError("scheme \(scheme) builds no .app target",
+                        hint: #"point "scheme" in cave.json at the macOS app's scheme"#)
+    }
+    return app
 }
 
 /// The one command an agent should run next, given what `cave status` found.
