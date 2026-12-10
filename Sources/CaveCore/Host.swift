@@ -81,13 +81,14 @@ extension Workspace {
     /// Returns whether it had to start it.
     func ensureHost() throws -> Bool {
         if hostIsRunning() { return false }
-        guard var state = loadState() else { throw CaveError("no build to run yet", hint: "run cave up") }
-        state.hostPid = try launchHost(state.hostExecutable)
-        try save(state)
+        guard let state = loadState() else { throw CaveError("no build to run yet", hint: "run cave up") }
+        _ = try launchHost(state.hostExecutable)
         if let patch = state.lastPatch { _ = try send(["op": "load", "path": patch]) }
         return true
     }
 
+    /// Saves the pid in the state as soon as the host spawns, so cave down can stop it even if
+    /// cave is interrupted while the host starts.
     func launchHost(_ executable: String) throws -> pid_t {
         try FileManager.default.createDirectory(at: hostHome, withIntermediateDirectories: true)
         unlink(socketPath)
@@ -97,6 +98,10 @@ extension Workspace {
         environment["CFFIXED_USER_HOME"] = hostHome.path
         environment["HOME"] = hostHome.path
         let pid = try spawnDetached(executable, arguments: ["--cave-socket", socketPath], environment: environment, log: hostLog)
+        if var state = loadState() {
+            state.hostPid = pid
+            try save(state)
+        }
         let deadline = Date().addingTimeInterval(30)
         while Date() < deadline {
             if hostIsRunning() { return pid }
